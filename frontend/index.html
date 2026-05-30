@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ragdoll的专属EPUB阅读器</title>
+    <link rel="stylesheet" href="/assets/styles.css?v=20260314ig17" />
+    <link rel="stylesheet" href="/assets/vendor/highlightjs/github.css?v=20260314ig17" />
+  </head>
+  <body>
+    <section id="libraryShell" class="library-shell">
+      <header class="lib-topbar">
+        <div class="lib-nav">
+          <button id="libraryShelfTabBtn" class="lib-tab active">书架</button>
+          <button class="lib-tab">笔记</button>
+          <button class="lib-tab">书签</button>
+          <button id="librarySettingsTabBtn" class="lib-tab">设置</button>
+        </div>
+      </header>
+      <div class="library-main">
+        <aside class="library-left">
+          <input id="librarySearchInput" class="library-search" placeholder="搜索书名" />
+          <div class="library-group-head">
+            <div class="library-group-title">我的书库</div>
+            <button id="addCategoryBtn" type="button" class="add-category-btn">+</button>
+          </div>
+          <ul id="libraryCategoryList" class="library-groups"></ul>
+        </aside>
+        <section class="library-content">
+          <div class="library-content-top">
+            <div class="library-segments">
+              <button class="active">全部</button>
+              <button>未分类</button>
+              <button>已读完</button>
+            </div>
+            <div class="library-actions">
+              <span id="libraryBookCount" class="note-meta">共0本</span>
+              <button id="libraryRootBtn" type="button">书库目录</button>
+              <button id="libraryImportBtn" type="button">导入文件</button>
+              <button id="libraryImportDirBtn" type="button">导入目录</button>
+            </div>
+          </div>
+          <div id="libraryRootMeta" class="note-meta"></div>
+          <div id="libraryGrid" class="library-grid"></div>
+        </section>
+      </div>
+    </section>
+    <input id="importFileInput" type="file" accept=".epub,.zip,application/epub+zip,application/zip" class="hidden" />
+    <input id="importDirInput" type="file" webkitdirectory directory multiple class="hidden" />
+    <input id="coverFileInput" type="file" accept="image/*" class="hidden" />
+    <div id="selectionMenu" class="selection-menu hidden">
+      <button type="button" data-action="annotate">评注</button>
+      <button type="button" data-action="underline">下划线</button>
+      <button type="button" data-action="italic">斜体</button>
+      <button type="button" data-action="bold">加粗</button>
+    </div>
+    <div id="categoryContextMenu" class="context-menu hidden">
+      <button type="button" data-action="rename">重命名</button>
+      <button type="button" data-action="delete">删除</button>
+    </div>
+    <div id="bookContextMenu" class="context-menu hidden"></div>
+
+    <header class="topbar" id="readerHeader">
+      <h1>Ragdoll的专属EPUB阅读器</h1>
+      <p>文档阅读与评注审计</p>
+    </header>
+
+    <main id="readerMain" class="hidden">
+      <aside class="toc-panel hidden" id="tocPanel">
+        <div class="toc-head">
+          <h2>目录</h2>
+          <div class="toc-mode-tabs">
+            <button id="tocStructuredBtn" class="tab active" type="button">结构目录</button>
+            <button id="tocFileBtn" class="tab" type="button">文件目录</button>
+          </div>
+          <div class="toc-actions">
+            <button id="tocExpandAllBtn" class="tab" type="button">全部展开</button>
+            <button id="tocCollapseAllBtn" class="tab" type="button">全部折叠</button>
+          </div>
+        </div>
+        <div id="tocTree" class="toc-tree"></div>
+      </aside>
+
+      <section class="reader-panel">
+        <div class="toolbar">
+          <button id="backToLibraryBtn">返回书架</button>
+          <button id="tocToggleBtn">目录</button>
+          <button id="quickOpenBtn">导入本地书</button>
+          <select id="librarySelect"></select>
+          <button id="openSelectedBookBtn">打开选中</button>
+          <select id="chapterSelect"></select>
+          <select id="notebookSelect"></select>
+          <button id="newNotebookBtn">新建笔记本</button>
+          <button id="editNotebookBtn">编辑笔记本</button>
+          <button id="deleteNotebookBtn">删除笔记本</button>
+          <button id="prevBtn">上一页</button>
+          <button id="nextBtn">下一页</button>
+          <button id="addNoteBtn">添加评注</button>
+          <button id="refreshBtn">刷新评注</button>
+          <div class="reader-style-controls">
+            <div class="style-item">
+              <label>字</label>
+              <input id="fontSizeRange" type="range" min="12" max="34" step="1" value="18" />
+              <input id="fontSizeNumber" type="number" min="12" max="34" step="1" value="18" />
+            </div>
+            <div class="style-item">
+              <label>行</label>
+              <input id="lineHeightRange" type="range" min="1.2" max="2.4" step="0.1" value="1.7" />
+              <input id="lineHeightNumber" type="number" min="1.2" max="2.4" step="0.1" value="1.7" />
+            </div>
+            <div class="style-item">
+              <label>段</label>
+              <input id="paraSpacingRange" type="range" min="0" max="2.4" step="0.1" value="0.9" />
+              <input id="paraSpacingNumber" type="number" min="0" max="2.4" step="0.1" value="0.9" />
+            </div>
+            <div class="style-item color-item">
+              <label>高亮</label>
+              <input id="highlightColorInput" type="color" value="#ffe58f" />
+              <input id="highlightHexInput" type="text" placeholder="#RRGGBB" value="#ffe58f" />
+              <div class="cmyk-group">
+                <span>CMYK</span>
+                <input id="highlightCInput" type="number" min="0" max="100" step="1" value="0" />
+                <input id="highlightMInput" type="number" min="0" max="100" step="1" value="10" />
+                <input id="highlightYInput" type="number" min="0" max="100" step="1" value="44" />
+                <input id="highlightKInput" type="number" min="0" max="100" step="1" value="0" />
+              </div>
+            </div>
+            <button id="resetReaderLayoutBtn" type="button">恢复默认</button>
+          </div>
+        </div>
+        <div id="statusBar" class="status">正在初始化阅读器...</div>
+        <iframe id="viewer" title="chapter viewer"></iframe>
+        <div id="notebookHost" class="notebook-host hidden"></div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="side-head">
+          <div class="side-tabs">
+            <button id="updatesTabBtn" class="tab active" type="button">更新</button>
+            <button id="analysisTabBtn" class="tab" type="button">分析</button>
+            <button id="allNotesBtn" class="tab" type="button">全书评注</button>
+            <button id="pageHistoryBtn" class="tab" type="button">本页历史</button>
+          </div>
+        </div>
+        <div id="updatesSubTabs" class="updates-sub-tabs">
+          <button id="singleNoteTabBtn" class="sub-tab active" type="button">当页单条评注</button>
+          <button id="allPageNotesTabBtn" class="sub-tab" type="button">当页所有评注</button>
+        </div>
+        <div class="page-notes-layout">
+          <section class="page-note-focus" id="pageNoteFocus">
+            <h2 id="annotationTitle">当页单条评注</h2>
+            <div class="side-toolbar">
+              <button id="notePrevBtn">上一条</button>
+              <button id="noteNextBtn">下一条</button>
+              <span id="notePagerText" class="note-meta"></span>
+            </div>
+            <ul id="annotationList"></ul>
+            <div class="history" id="historySection">
+              <div class="history-head">
+                <h2 id="historyTitle">修改历史</h2>
+                <div class="history-head-actions">
+                  <button id="expandAllHistoryBtn" type="button">展开</button>
+                  <button id="collapseAllHistoryBtn" type="button">折叠</button>
+                </div>
+              </div>
+              <ul id="historyList"></ul>
+            </div>
+          </section>
+          <section class="page-note-list-panel" id="pageNoteListPanel">
+            <h2>当页所有评注</h2>
+            <ul id="pageNoteList"></ul>
+            <div class="actions">
+              <button id="deleteAllPageNotesBtn" type="button" class="danger">删除当页所有评注</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <div id="commentModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>评论串</h3>
+          <button id="closeCommentModalBtn">关闭</button>
+        </div>
+        <div id="commentTargetMeta" class="note-meta"></div>
+        <ul id="commentList"></ul>
+        <div class="rich-toolbar">
+          <button type="button" data-rich-insert="link">链接</button>
+          <button type="button" data-rich-insert="image">图片</button>
+          <button type="button" data-rich-insert="video">视频</button>
+          <button type="button" data-rich-insert="file">文件</button>
+        </div>
+        <div class="comment-input-row">
+          <input id="commentInput" type="text" placeholder="继续添加评论..." />
+          <button id="sendCommentBtn">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="noteEditorModal" class="modal hidden">
+      <div class="modal-card profile-modal-card">
+        <div class="modal-head">
+          <h3 id="noteEditorTitle">编辑评注</h3>
+          <button id="closeNoteEditorModalBtn">关闭</button>
+        </div>
+        <div class="rich-toolbar">
+          <button type="button" data-rich-insert="link">链接</button>
+          <button type="button" data-rich-insert="image">图片</button>
+          <button type="button" data-rich-insert="video">视频</button>
+          <button type="button" data-rich-insert="file">文件</button>
+        </div>
+        <textarea id="noteEditorInput" class="note-editor-input" placeholder="支持文本、链接、图片、视频、文件"></textarea>
+        <div class="actions">
+          <button id="saveNoteEditorBtn" type="button">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="profileModal" class="modal hidden">
+      <div class="modal-card profile-modal-card">
+        <div class="modal-head profile-modal-head">
+          <h3>设置</h3>
+          <button id="closeProfileModalBtn">关闭</button>
+        </div>
+        <div class="profile-layout">
+          <aside class="profile-nav">
+            <button id="profileSectionAccountBtn" class="profile-nav-item active" type="button">个人资料</button>
+            <button id="profileSectionRecordBtn" class="profile-nav-item" type="button">书籍记录</button>
+          </aside>
+          <section class="profile-content">
+            <div id="profileSectionAccount" class="settings-section">
+              <div class="profile-form-row">
+                <label for="profileNameInput">名称</label>
+                <input id="profileNameInput" type="text" maxlength="40" placeholder="输入你的名称" />
+              </div>
+              <div class="profile-form-row">
+                <label for="profileAvatarModeSelect">头像来源</label>
+                <select id="profileAvatarModeSelect">
+                  <option value="emoji">Icon / Emoji</option>
+                  <option value="file">本地图片</option>
+                  <option value="url">URL 链接</option>
+                </select>
+              </div>
+              <div id="profileAvatarEmojiRow" class="profile-form-row">
+                <label for="profileAvatarInput">Icon / Emoji</label>
+                <input id="profileAvatarInput" type="text" maxlength="64" placeholder="例如 🐱 或 ★" />
+              </div>
+              <div id="profileAvatarUrlRow" class="profile-form-row hidden">
+                <label for="profileAvatarUrlInput">头像 URL</label>
+                <input id="profileAvatarUrlInput" type="text" placeholder="https://example.com/avatar.png" />
+              </div>
+              <div id="profileAvatarFileRow" class="profile-form-row hidden">
+                <label>本地图片</label>
+                <input id="profileAvatarFileInput" type="file" accept="image/*" />
+                <div id="profileAvatarFileHint" class="note-meta"></div>
+              </div>
+              <div class="actions">
+                <button id="saveProfileBtn" type="button">保存设置</button>
+              </div>
+            </div>
+            <div id="profileSectionRecord" class="settings-section hidden">
+              <div class="profile-form-row">
+                <label for="recordBookSelect">选择图书</label>
+                <select id="recordBookSelect"></select>
+                <button id="refreshRecordBtn" type="button">刷新记录</button>
+              </div>
+              <div id="recordViewer" class="record-viewer note-meta">请选择图书查看 record.js 内容</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script src="/assets/app.js?v=20260314ig17"></script>
+  </body>
+</html>
