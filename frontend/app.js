@@ -1282,7 +1282,6 @@ async function mountNotebookEditor(markdownText, contentJson = null) {
     <button type="button" data-nb-cmd="alignRight">右</button>
     <button type="button" data-nb-cmd="toggleToc">目录</button>
     <span id="notebook-char-count" class="note-meta nb-char-count">0 字</span>
-    <span id="notebook-build-badge" class="note-meta nb-build-badge">Build ${APP_BUILD}</span>
   </div>
   <div id="notebook-workspace" class="notebook-tiptap-workspace notion-like">
     <aside id="notebook-toc-panel" class="nb-toc-panel">
@@ -1319,7 +1318,6 @@ async function mountNotebookEditor(markdownText, contentJson = null) {
   const paragraphIndentSelect = notebookHost.querySelector('[data-nb-control="paragraphIndent"]');
   const codeLangSelect = notebookHost.querySelector('[data-nb-control="codeLang"]');
   const charCountEl = notebookHost.querySelector("#notebook-char-count");
-  const notebookBuildBadge = notebookHost.querySelector("#notebook-build-badge");
   const tocPanel = notebookHost.querySelector("#notebook-toc-panel");
   const tocListEl = notebookHost.querySelector("#notebook-toc-list");
   const notebookWorkspace = notebookHost.querySelector("#notebook-workspace");
@@ -8836,4 +8834,3 @@ viewer.addEventListener("load", () => {
     setStatus(`初始化失败：请先导入书籍（${err.message}）`, true);
   }
 })();
-  if (notebookBuildBadge) notebookBuildBadge.textContent = `Build ${APP_BUILD}`;

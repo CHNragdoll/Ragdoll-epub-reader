@@ -1400,17 +1400,6 @@ select:hover {
   font-size: 14px;
 }
 
-.nb-build-badge {
-  margin-left: 6px;
-  padding: 2px 8px;
-  border: 1px solid #d7dde5;
-  border-radius: 999px;
-  background: #eef3fb;
-  color: #425066;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .notebook-tiptap-root .notebook-prosemirror .nb-code-toolbar {
   display: none !important;
 }
