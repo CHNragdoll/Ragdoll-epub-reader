@@ -1,6 +1,6 @@
 let currentBookId = "";
-const APP_BUILD = "20260314ig17";
-const ENABLE_LEGACY_TABLE_EDGE_UI = false;
+const APP_BUILD = "20260601ig18";
+const ENABLE_LEGACY_TABLE_EDGE_UI = true;
 let currentContentId = "";
 let manifest = null;
 let currentChapterIndex = 0;
@@ -1659,6 +1659,18 @@ async function mountNotebookEditor(markdownText, contentJson = null) {
     pm.querySelectorAll("p").forEach((p) => {
       if (!(p instanceof HTMLElement)) return;
       if (p.closest("li, blockquote, td, th, pre, .nb-code-node")) return;
+      const align = String(
+        p.style?.textAlign
+        || p.getAttribute("data-text-align")
+        || ""
+      ).trim().toLowerCase();
+      // Paragraph alignment has higher priority than first-line indent.
+      if (align && align !== "left" && align !== "start") {
+        p.setAttribute("data-nb-no-indent", "1");
+        p.removeAttribute("data-nb-indent");
+        return;
+      }
+      p.removeAttribute("data-nb-no-indent");
       const text = String(p.textContent || "").trim();
       if (!text) {
         p.removeAttribute("data-nb-indent");
@@ -2220,6 +2232,30 @@ async function mountNotebookEditor(markdownText, contentJson = null) {
       },
       handleKeyDown: (_view, event) => {
         const slashOpen = !slashMenu.classList.contains("hidden");
+        if (!slashOpen && event.key === "Enter" && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          const state = editor.state;
+          const { $from } = state.selection;
+          const nodeType = String($from?.parent?.type?.name || "");
+          const nodeAlign = String($from?.parent?.attrs?.textAlign || "").trim().toLowerCase();
+          const insideSpecial = (() => {
+            for (let d = $from.depth; d >= 0; d -= 1) {
+              const n = String($from.node(d)?.type?.name || "");
+              if (n === "listItem" || n === "bulletList" || n === "orderedList" || n === "blockquote" || n === "tableCell" || n === "tableHeader") {
+                return true;
+              }
+            }
+            return false;
+          })();
+          if (nodeType === "paragraph" && nodeAlign && nodeAlign !== "left" && !insideSpecial) {
+            event.preventDefault();
+            const ok = editor.chain().focus().splitBlock().setTextAlign("left").run();
+            if (ok) {
+              scheduleNotebookParagraphIndent(0);
+              scheduleNotebookAutosave();
+            }
+            return ok;
+          }
+        }
         if (!slashOpen) return false;
         if (event.key === "Enter") {
           event.preventDefault();
@@ -2504,7 +2540,24 @@ async function mountNotebookEditor(markdownText, contentJson = null) {
     return null;
   };
   updateCodeFloatToolbar = () => {
-    hideCodeFloatToolbar();
+    if (!editor || !editor.isFocused) {
+      hideCodeFloatToolbar();
+      return;
+    }
+    const info = getActiveCodeBlockInfo();
+    if (!info || !(info.dom instanceof HTMLElement)) {
+      hideCodeFloatToolbar();
+      return;
+    }
+    const rect = info.dom.getBoundingClientRect();
+    const lang = normalizeCodeLanguage(String(info.node?.attrs?.language || "")) || "plaintext";
+    if (codeFloatLangSelect) codeFloatLangSelect.value = lang;
+    if (codeFloatLangLabel) codeFloatLangLabel.textContent = lang === "plaintext" ? "Plain Text" : lang;
+    codeFloatToolbar.classList.remove("hidden");
+    const top = Math.max(8, Math.round(rect.top - (codeFloatToolbar.offsetHeight || 34) - 8));
+    const left = Math.max(8, Math.round(rect.right - (codeFloatToolbar.offsetWidth || 220)));
+    codeFloatToolbar.style.top = `${top}px`;
+    codeFloatToolbar.style.left = `${left}px`;
   };
   hideCodeFloatToolbar = () => {
     codeFloatToolbar.classList.add("hidden");
@@ -5020,9 +5073,12 @@ async function openNotebookView(notebookId) {
   }
 }
 
-async function switchToBookSource() {
+async function switchToBookSource(options = {}) {
+  const skipNotebookSave = !!(options && options.skipNotebookSave);
   if (currentSourceType === "notebook" && currentNotebookId) {
-    await saveNotebookMarkdownNow(true);
+    if (!skipNotebookSave) {
+      await saveNotebookMarkdownNow(true);
+    }
     teardownNotebookEditor();
   }
   if (!currentBookId) return;
@@ -8269,6 +8325,7 @@ if (notebookSelect) {
       setStatus(`已切换到笔记本：${nb ? nb.name : v}`);
     } catch (err) {
       setStatus(`切换笔记本失败：${err.message}`, true);
+      fillNotebookSelect();
     }
   });
 }
@@ -8311,7 +8368,7 @@ if (deleteNotebookBtn) {
       const targetId = currentNotebookId;
       await deleteNotebookById(targetId);
       await refreshNotebookList(false);
-      await switchToBookSource();
+      await switchToBookSource({ skipNotebookSave: true });
       setStatus("笔记本已删除");
     } catch (err) {
       setStatus(`删除笔记本失败：${err.message}`, true);

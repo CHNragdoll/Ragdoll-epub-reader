@@ -1176,6 +1176,24 @@ select:hover {
   text-indent: 4ch !important;
 }
 
+/* Alignment has higher priority than paragraph first-line indent. */
+.notebook-tiptap-root .notebook-prosemirror > p[data-nb-no-indent="1"] {
+  text-indent: 0 !important;
+}
+
+/* CSS fallback: non-left-aligned paragraphs should never get first-line indent. */
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align:center"],
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align: center"],
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align:right"],
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align: right"],
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align:justify"],
+.notebook-tiptap-root .notebook-prosemirror > p[style*="text-align: justify"],
+.notebook-tiptap-root .notebook-prosemirror > p[data-text-align="center"],
+.notebook-tiptap-root .notebook-prosemirror > p[data-text-align="right"],
+.notebook-tiptap-root .notebook-prosemirror > p[data-text-align="justify"] {
+  text-indent: 0 !important;
+}
+
 .notebook-tiptap-root .notebook-prosemirror ul,
 .notebook-tiptap-root .notebook-prosemirror ol {
   list-style: revert;

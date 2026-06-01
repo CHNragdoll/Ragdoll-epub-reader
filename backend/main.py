@@ -2208,14 +2208,19 @@ def update_notebook(notebook_id: int, payload: NotebookUpdateIn) -> NotebookOut:
         conn.close()
         raise HTTPException(status_code=404, detail="Notebook not found")
     updates: dict[str, Any] = {}
+    fields_set = payload.model_fields_set if hasattr(payload, "model_fields_set") else set()
     if payload.name is not None:
         name = payload.name.strip()
         if name:
             updates["name"] = name
     if payload.markdown is not None:
         updates["markdown"] = payload.markdown
-    if payload.content_json is not None:
-        updates["content_json"] = json.dumps(payload.content_json, ensure_ascii=False)
+    if "content_json" in fields_set:
+        updates["content_json"] = (
+            json.dumps(payload.content_json, ensure_ascii=False)
+            if payload.content_json is not None
+            else None
+        )
     if not updates:
         conn.close()
         return row_to_notebook(row)
